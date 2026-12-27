@@ -135,7 +135,7 @@ public class EgenStartActivity extends Activity {
         varsel.setText(v.toString().trim());
         varsel.setVisibility(v.length() > 0 ? View.VISIBLE : View.GONE);
 
-        aktivt.setText("Aktivt insulin\n" + (d.aktivtInsulin == null ? "ukjent" : JoH.qs(d.aktivtInsulin, 2) + " E"));
+        aktivt.setText("Aktivt insulin\n(doser lagt inn her)\n" + (d.aktivtInsulin == null ? "ukjent" : JoH.qs(d.aktivtInsulin, 2) + " E"));
         innenfor.setText(d.prosentInnenfor < 0 ? "Ingen målinger siste 24 t"
                 : "Innenfor dine grenser siste 24 t: " + d.prosentInnenfor + " %");
         graf.vis(d, timer);

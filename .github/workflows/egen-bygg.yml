@@ -10,6 +10,9 @@ on:
       ref:
         type: string
         required: true
+    secrets:
+      EGEN_KEYSTORE_B64:
+      EGEN_PASSORD:
 
 permissions:
   contents: read
@@ -27,8 +30,21 @@ jobs:
           java-version: 17
           distribution: temurin
       - uses: gradle/actions/setup-gradle@v4
+      - name: Hent signeringsnøkkel
+        env:
+          KEYSTORE_B64: ${{ secrets.EGEN_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/egen.p12"
+            echo "EGEN_KEYSTORE=$RUNNER_TEMP/egen.p12" >> "$GITHUB_ENV"
+          fi
       - name: Test og bygg
-        run: ./gradlew assembleProdDebug testProdReleaseUnitTest
+        env:
+          EGEN_PASSORD: ${{ secrets.EGEN_PASSORD }}
+        run: |
+          bygg() { ./gradlew assembleProdDebug testProdReleaseUnitTest; }
+          # Nedlasting av testfiler feiler av og til, så prøv én gang til
+          bygg || { sleep 90; bygg; }
       - uses: actions/upload-artifact@v4
         with:
           name: xdrip-egen-testbygg

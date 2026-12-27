@@ -62,5 +62,6 @@ jobs:
     needs: flett
     if: needs.flett.outputs.branch != ''
     uses: ./.github/workflows/egen-bygg.yml
+    secrets: inherit
     with:
       ref: ${{ needs.flett.outputs.branch }}

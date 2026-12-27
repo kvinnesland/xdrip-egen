@@ -169,6 +169,16 @@ android {
             multiDexKeepProguard file('proguard-debug.pro')
             ext.enableCrashlytics = false
             //      applicationIdSuffix ".debug"
+            // Egen variant som kan ligge ved siden av den offisielle appen
+            applicationIdSuffix ".egen"
+            if (System.getenv("EGEN_KEYSTORE")) {
+                signingConfig signingConfigs.create("egen") {
+                    storeFile file(System.getenv("EGEN_KEYSTORE"))
+                    storePassword System.getenv("EGEN_PASSORD")
+                    keyAlias "egen"
+                    keyPassword System.getenv("EGEN_PASSORD")
+                }
+            }
             versionNameSuffix "-debug"
             debuggable true
         }
