@@ -210,6 +210,8 @@
         <activity
             android:name=".egen.EgenStartActivity"
             android:label="xDrip ny"
+            android:icon="@drawable/egen_ikon"
+            android:roundIcon="@drawable/egen_ikon"
             android:exported="true"
             android:theme="@android:style/Theme.Material.NoActionBar">
             <intent-filter>
