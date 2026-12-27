@@ -694,6 +694,11 @@ public class BgGraphBuilder {
     }
 
 
+    /** Prognosen til den egne startskjermen. Kall lineData() først. */
+    public List<PointValue> egenPrognose() {
+        return new ArrayList<>(predictedBgValues);
+    }
+
     public LineChartData lineData() {
         // if (d) Log.d(TAG, "START lineData from: " + JoH.backTrace());
         JoH.benchmark(null);
