@@ -1,0 +1,66 @@
+name: Sjekk ny versjon av originalen
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+env:
+  # En versjon må ha ligget så mange dager før vi tar den inn
+  MIN_DAGER: 14
+
+jobs:
+  flett:
+    runs-on: ubuntu-latest
+    outputs:
+      branch: ${{ steps.flett.outputs.branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: flett
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags https://github.com/NightscoutFoundation/xDrip.git '+refs/tags/*:refs/tags/upstream/*'
+          grense=$(date -u -d "$MIN_DAGER days ago" +%Y.%m.%d)
+          tag=$(git tag -l 'upstream/20*' | sed 's#upstream/##' | grep -E '^[0-9]{4}\.[0-9]{2}\.[0-9]{2}$' | sort | awk -v g="$grense" '$0 <= g' | tail -1)
+          if [ -z "$tag" ] || git merge-base --is-ancestor "upstream/$tag" HEAD; then
+            echo "Ingen ny versjon."; exit 0
+          fi
+          branch="oppdatering/$tag"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "$branch finnes allerede."; exit 0
+          fi
+          if gh issue list --state all --search "$tag in:title" --json number --jq '.[].number' | grep -q .; then
+            echo "Allerede varslet om $tag."; exit 0
+          fi
+          git switch -c "$branch"
+          if git merge --no-commit --no-ff "upstream/$tag"; then
+            # Actions har ikke lov til å endre workflow-filer, så behold våre
+            git restore --source=HEAD --staged --worktree .github/workflows
+            git commit -m "Flett inn originalversjon $tag"
+            git push origin "$branch"
+            echo "branch=$branch" >> "$GITHUB_OUTPUT"
+            gh issue create --title "Ny versjon $tag er klar til test" \
+              --body "Flettet uten kollisjoner i grenen \`$branch\`. Sjekk at bygget er grønt og se etter kjente feil i originalen før du slår den sammen med main."
+          else
+            filer=$(git diff --name-only --diff-filter=U)
+            git merge --abort
+            gh issue create --title "Ny versjon $tag kolliderer med våre endringer" \
+              --body "$(printf 'Disse filene må løses for hånd:\n\n%s' "$filer")"
+          fi
+
+  bygg:
+    needs: flett
+    if: needs.flett.outputs.branch != ''
+    uses: ./.github/workflows/egen-bygg.yml
+    with:
+      ref: ${{ needs.flett.outputs.branch }}

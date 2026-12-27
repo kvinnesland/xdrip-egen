@@ -1,0 +1,36 @@
+name: Egen bygg
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore: [ '**.md' ]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test og bygg
+        run: ./gradlew assembleProdDebug testProdReleaseUnitTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xdrip-egen-testbygg
+          path: app/build/outputs/apk/prod/debug/*.apk
+          retention-days: 14
